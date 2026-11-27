@@ -1,17 +1,24 @@
 # Push a tag like v1.0.0 and this builds Pocketbook for Mac, Windows and Linux
-# and attaches the downloads to a GitHub Release.
+# and attaches the downloads to a GitHub Release. It can also be run by hand from
+# the Actions tab ("Run workflow") to rebuild the downloads for an existing release.
 name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and attach downloads to (e.g. v1.0.0)'
+        required: true
 permissions:
   contents: write
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-latest
             target: mac
           - os: windows-latest
             target: win
@@ -55,5 +62,6 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: release/*
           generate_release_notes: true
