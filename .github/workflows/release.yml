@@ -1,0 +1,59 @@
+# Push a tag like v1.0.0 and this builds Pocketbook for Mac, Windows and Linux
+# and attaches the downloads to a GitHub Release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-14
+            target: mac
+          - os: windows-latest
+            target: win
+          - os: ubuntu-latest
+            target: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run test:store
+      - run: npm run build:${{ matrix.target }}
+
+      - name: Sign (ad-hoc) and zip the Mac apps
+        if: matrix.target == 'mac'
+        run: |
+          mkdir -p release
+          for d in dist/Pocketbook-darwin-*; do
+            arch="${d##*-}"
+            codesign --force --deep -s - "$d/Pocketbook.app"
+            ditto -c -k --keepParent "$d/Pocketbook.app" "release/Pocketbook-mac-$arch.zip"
+          done
+      - name: Zip the Windows apps
+        if: matrix.target == 'win'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Get-ChildItem dist -Directory -Filter 'Pocketbook-win32-*' | ForEach-Object {
+            $arch = $_.Name.Split('-')[-1]
+            Compress-Archive -Path $_.FullName -DestinationPath "release/Pocketbook-windows-$arch.zip"
+          }
+      - name: Pack the Linux apps
+        if: matrix.target == 'linux'
+        run: |
+          mkdir -p release
+          for d in dist/Pocketbook-linux-*; do
+            arch="${d##*-}"
+            tar -czf "release/Pocketbook-linux-$arch.tar.gz" -C dist "$(basename "$d")"
+          done
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: true

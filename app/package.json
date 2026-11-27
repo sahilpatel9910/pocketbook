@@ -1,0 +1,10 @@
+{
+  "name": "pocketbook",
+  "productName": "Pocketbook",
+  "version": "1.0.0",
+  "description": "Personal income and spending tracker that works completely offline.",
+  "main": "main.js",
+  "author": "Sahil Patel",
+  "license": "MIT",
+  "homepage": "https://github.com/sahilpatel9910/pocketbook"
+}
